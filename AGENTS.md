@@ -23,12 +23,13 @@ lmpbot-beta/
 │
 ├── api/                        # Dashboard HTTP API (aiohttp.web), started from LmpBot.start()
 │   ├── server.py               # start_api()/stop_api(): app, middlewares, bind on BOT_API_PORT
-│   ├── middleware.py           # Bearer-key auth (constant-time), JSON errors, @public marker
+│   ├── middleware.py           # Bearer-key auth (constant-time), JSON errors, @public/@stats markers
 │   ├── keys.py                 # typed app keys (BOT, API_KEY)
 │   ├── responses.py            # json_error()
 │   └── routes/                 # one module per route group; register in routes/__init__.py
 │       ├── health.py           # GET /health (public)
-│       └── guilds.py           # POST /guilds/check
+│       ├── guilds.py           # POST /guilds/check
+│       └── stats.py            # GET /stats (uptime + server count; BOT_API_STATS_KEY or full key)
 │
 ├── commands/                   # Slash commands (auto-loaded; one cog per file)
 │   ├── help.py                 # /help

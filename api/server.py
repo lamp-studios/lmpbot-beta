@@ -3,7 +3,7 @@ from pathlib import Path
 import discord
 from aiohttp import web
 
-from api.keys import API_KEY, BOT
+from api.keys import API_KEY, BOT, STATS_KEY
 from api.middleware import auth_middleware, error_middleware
 from api.routes import setup_routes
 from config import config
@@ -35,7 +35,7 @@ def _port() -> int | None:
     return port if 1 <= port <= 65535 else None
 
 
-def create_app(bot: discord.Bot, api_key: str) -> web.Application:
+def create_app(bot: discord.Bot, api_key: str, stats_key: str | None = None) -> web.Application:
     # error_middleware is outermost so auth failures and handler errors all come back as JSON
     app = web.Application(
         middlewares=[error_middleware, auth_middleware],
@@ -43,6 +43,7 @@ def create_app(bot: discord.Bot, api_key: str) -> web.Application:
     )
     app[BOT] = bot
     app[API_KEY] = api_key.encode()
+    app[STATS_KEY] = (stats_key or "").encode()
     setup_routes(app)
     return app
 
@@ -92,6 +93,14 @@ async def start_api(bot: discord.Bot) -> None:
     if len(config.bot_api_key) < MIN_KEY_LENGTH:
         print(f"[api] warning: BOT_API_KEY is under {MIN_KEY_LENGTH} characters; use a longer random key")
 
+    stats_key = config.bot_api_stats_key
+    if stats_key:
+        if stats_key == config.bot_api_key:
+            print("[api] BOT_API_STATS_KEY is the same as BOT_API_KEY; the stats key is ignored")
+            stats_key = None
+        elif len(stats_key) < MIN_KEY_LENGTH:
+            print(f"[api] warning: BOT_API_STATS_KEY is under {MIN_KEY_LENGTH} characters; use a longer random key")
+
     host = config.bot_api_host or DEFAULT_HOST
     port = _port()
     if port is None:
@@ -101,7 +110,7 @@ async def start_api(bot: discord.Bot) -> None:
     runner = None
     try:
         # access_log=None: nothing about requests (headers included) is ever logged
-        runner = web.AppRunner(create_app(bot, config.bot_api_key), access_log=None)
+        runner = web.AppRunner(create_app(bot, config.bot_api_key, stats_key), access_log=None)
         await runner.setup()
         bound = await _bind(runner, host, port)
     except Exception as err:
